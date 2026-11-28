@@ -378,7 +378,6 @@
           <span class="text-[10px] text-zinc-400">Admin ID: 5330848428</span>
         </div>
 
-        <!-- 1. Direct User Level & Mining Manager -->
         <div class="bg-[#0b0d12] p-3 rounded-2xl border border-zinc-800 space-y-2 text-xs">
           <p class="font-bold text-amber-300">👑 Manage User Directly (Level & Mining)</p>
           <div class="grid grid-cols-2 gap-2">
@@ -395,7 +394,6 @@
           </div>
         </div>
 
-        <!-- 2. NEW: Broadcast Message & Link to All Users -->
         <div class="bg-[#0b0d12] p-3 rounded-2xl border border-sky-500/30 space-y-2.5 text-xs">
           <div class="flex justify-between items-center">
             <p class="font-bold text-sky-400">📣 Broadcast Message to All Users</p>
@@ -412,7 +410,6 @@
           <p id="adm-bc-status" class="text-[11px] text-zinc-400 text-center hidden"></p>
         </div>
 
-        <!-- 3. Add New Task -->
         <div class="bg-[#0b0d12] p-3 rounded-2xl border border-zinc-800 space-y-2.5 text-xs">
           <p class="font-bold text-emerald-400">➕ Add New Task</p>
           <input id="adm-task-title" type="text" placeholder="Task Title (e.g. Join PRIZM Channel)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-2 text-white" />
@@ -432,7 +429,6 @@
           </button>
         </div>
 
-        <!-- 4. System Settings -->
         <div class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -467,7 +463,6 @@
         </div>
       </div>
 
-      <!-- NEW: Multi-User / Anti-Cheat Scanner & Ban/Unban List -->
       <div class="oc-card rounded-3xl p-4 space-y-3 border border-rose-500/30 text-xs">
         <div class="flex items-center justify-between">
           <div>
@@ -586,7 +581,6 @@
 
     document.getElementById("prof-name").innerText = `${tgUser.first_name || "Miner"} (ID: ${userId})`;
 
-    // Compute Device Fingerprint for Multi-User Detection
     function getDeviceFingerprint() {
       try {
         const raw = [
@@ -676,7 +670,6 @@
       return btoa(bin);
     }
 
-    // 1. Direct Native Transfer (0.1 GRAM + Memo)
     window.sendDirectVerifyTx = async () => {
       if (user.banned) return alert("Your account is suspended.");
       if (!walletAddress) {
@@ -728,7 +721,6 @@
       }
     };
 
-    // 2. Direct PZM Jetton Transfer (+ Memo)
     window.sendDirectLevelUpgradeTx = async () => {
       if (user.banned) return alert("Your account is suspended.");
       if (!walletAddress) {
@@ -801,7 +793,6 @@
       }
     };
 
-    // 3. User Promote Task
     window.togglePromoteBox = () => document.getElementById("promote-task-box").classList.toggle("hidden");
 
     window.payAndSubmitPromoteTask = async () => {
@@ -856,7 +847,6 @@
       }
     };
 
-    // Secret 5-Tap Admin Unlock
     let taps = 0, tapTimer = null;
     window.handleSecretAdminTap = () => {
       taps++;
@@ -946,7 +936,6 @@
       onValue(uRef, (s) => {
         if (s.exists()) {
           user = { ...user, ...s.val() };
-          // Check Ban Status
           if (user.banned && !isAdmin) {
             document.getElementById("banned-uid-lbl").innerText = `User ID: ${userId}`;
             document.getElementById("banned-screen").classList.remove("hidden");
@@ -958,13 +947,11 @@
         }
       });
 
-      // Live Watch All Users (For Friends List + Admin Multi-User & Ban Manager + Broadcast)
       onValue(ref(db, "pzm_mining_v2/users"), (allSnap) => {
         allUsersCache = allSnap.val() || {};
         const totalCount = Object.keys(allUsersCache).length;
         document.getElementById("adm-total-users-badge").innerText = `${totalCount} Users`;
 
-        // Update Friends Tab
         const myInvites = Object.entries(allUsersCache)
           .filter(([, u]) => String(u.invitedBy || "") === userId)
           .map(([id, u]) => ({ id, ...u }))
@@ -1007,18 +994,15 @@
           }).join("");
         }
 
-        // Update Admin Multi-User & Ban List
         renderAdminUsersList();
       });
     }
 
-    // ==================== ADMIN: MULTI-USER DETECTOR + BAN / UNBAN ====================
     window.renderAdminUsersList = () => {
       const container = document.getElementById("adm-users-list");
       if (!container) return;
       const query = (document.getElementById("adm-user-search")?.value || "").toLowerCase().trim();
 
-      // Count how many accounts share the same deviceId or wallet
       const deviceCounts = {};
       const walletCounts = {};
       Object.values(allUsersCache).forEach(u => {
@@ -1041,7 +1025,6 @@
 
       document.getElementById("adm-multi-count").innerText = `${multiUserCount} Multi Flagged`;
 
-      // Sort: Multi-users and Banned users first, then newest
       entries.sort((a, b) => {
         if (a.isMulti !== b.isMulti) return a.isMulti ? -1 : 1;
         if (!!a.banned !== !!b.banned) return a.banned ? -1 : 1;
@@ -1096,7 +1079,6 @@
       });
     };
 
-    // ==================== ADMIN: BROADCAST MESSAGE & LINK TO ALL USERS ====================
     window.adminBroadcastAll = async () => {
       const text = document.getElementById("adm-bc-text").value.trim();
       const btnLabel = document.getElementById("adm-bc-btn-label").value.trim();
@@ -1142,7 +1124,6 @@
         } catch {
           failed++;
         }
-        // Small delay to respect Telegram rate limits (~20 msgs/sec)
         await new Promise(res => setTimeout(res, 60));
       }
 
@@ -1667,24 +1648,25 @@
       renderAllUI();
     });
 
+    // Referral Link with ?startapp=ref_USERID (Displays Photo + Text + LAUNCH button when shared)
     let botUname = "";
     fetch(`https://api.telegram.org/bot${BOT_TOKEN_CLIENT}/getMe`)
       .then(r => r.json()).then(d => {
         if (d.ok) {
           botUname = d.result.username;
-          document.getElementById("my-ref-link").innerText = `https://t.me/${botUname}?start=ref_${userId}`;
+          document.getElementById("my-ref-link").innerText = `https://t.me/${botUname}?startapp=ref_${userId}`;
         }
       });
 
     window.copyInviteLink = () => {
-      const link = `https://t.me/${botUname || "PzmMiningBot"}?start=ref_${userId}`;
+      const link = `https://t.me/${botUname || "PZM_MINE_BOT"}?startapp=ref_${userId}`;
       navigator.clipboard.writeText(link);
       alert("Invite Link Copied!");
     };
     window.shareInviteLink = () => {
-      const link = `https://t.me/${botUname || "PzmMiningBot"}?start=ref_${userId}`;
+      const link = `https://t.me/${botUname || "PZM_MINE_BOT"}?startapp=ref_${userId}`;
       if (tg?.openTelegramLink) {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Mine PZM tokens with me!")}`);
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("⛏️ Mine PZM, upgrade levels and earn rewards on Telegram!")}`);
       }
     };
     window.copyCA = () => {
