@@ -1648,23 +1648,23 @@
       renderAllUI();
     });
 
-    // Referral Link with ?startapp=ref_USERID (Displays Photo + Text + LAUNCH button when shared)
+    // Referral Link with /app?startapp=ref_USERID (Renders Photo + Text + LAUNCH button in Telegram)
     let botUname = "";
     fetch(`https://api.telegram.org/bot${BOT_TOKEN_CLIENT}/getMe`)
       .then(r => r.json()).then(d => {
         if (d.ok) {
           botUname = d.result.username;
-          document.getElementById("my-ref-link").innerText = `https://t.me/${botUname}?startapp=ref_${userId}`;
+          document.getElementById("my-ref-link").innerText = `https://t.me/${botUname}/app?startapp=ref_${userId}`;
         }
       });
 
     window.copyInviteLink = () => {
-      const link = `https://t.me/${botUname || "PZM_MINE_BOT"}?startapp=ref_${userId}`;
+      const link = `https://t.me/${botUname || "PZM_MINE_BOT"}/app?startapp=ref_${userId}`;
       navigator.clipboard.writeText(link);
       alert("Invite Link Copied!");
     };
     window.shareInviteLink = () => {
-      const link = `https://t.me/${botUname || "PZM_MINE_BOT"}?startapp=ref_${userId}`;
+      const link = `https://t.me/${botUname || "PZM_MINE_BOT"}/app?startapp=ref_${userId}`;
       if (tg?.openTelegramLink) {
         tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("⛏️ Mine PZM, upgrade levels and earn rewards on Telegram!")}`);
       }
