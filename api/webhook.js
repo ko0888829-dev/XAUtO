@@ -2,8 +2,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN || "9241066905:AAFbDT3i7I1e_gbo2kenGnjdH
 const WEBAPP_URL = process.env.WEBAPP_URL || "https://xauto-mine.vercel.app";
 const COMMUNITY_URL = "https://t.me/PZM_Community";
 
-// Upload your purple PRIZM coin image to GitHub root as "logo.png"
-const PZM_LOGO_URL = `${WEBAPP_URL}/logo.png`;
+const PZM_LOGO_URL = `${WEBAPP_URL}/jetton_0_d13accad4b12ed0e9ff6a512046a29d41aa64f4416d79306b2567ed5013edb1c.webp`;
 
 const TEXTS = {
   en: {
@@ -86,7 +85,6 @@ async function sendWelcome(chatId, lang, refParam) {
   const t = TEXTS[lang] || TEXTS.en;
   const keyboard = getMainKeyboard(lang, refParam);
 
-  // Try sending with logo.png first
   const photoRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -100,7 +98,6 @@ async function sendWelcome(chatId, lang, refParam) {
   });
   const photoData = await photoRes.json();
 
-  // Fallback to sendMessage if logo.png hasn't been uploaded to GitHub yet
   if (!photoData.ok) {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: "POST",
