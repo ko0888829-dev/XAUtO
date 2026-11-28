@@ -1,7 +1,9 @@
 const BOT_TOKEN = process.env.BOT_TOKEN || "9241066905:AAFbDT3i7I1e_gbo2kenGnjdHzhK2AdoBwA";
 const WEBAPP_URL = process.env.WEBAPP_URL || "https://xauto-mine.vercel.app";
-const COMMUNITY_URL = "https://t.me/PZM_MINE_BOT"; // သင့် Channel/Group Link ပြောင်းထည့်နိုင်ပါသည်
-const BANNER_PHOTO = "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?q=80&w=1000&auto=format&fit=crop";
+const COMMUNITY_URL = "https://t.me/PZM_Community";
+
+// Serves your exact purple PRIZM coin logo SVG/image or hosted logo.png
+const BANNER_PHOTO = `${WEBAPP_URL}/api/webhook?img=1`;
 
 const TEXTS = {
   en: {
@@ -81,12 +83,42 @@ function getMainKeyboard(lang, refParam) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(200).send("PZM Bot Active");
+  // Serve official PRIZM Purple Banner PNG via quickchart/svg render if ?img=1 is requested
+  if (req.method === "GET") {
+    if (req.query && req.query.img === "1") {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs>
+          <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#1e1035"/>
+            <stop offset="100%" stop-color="#07080a"/>
+          </radialGradient>
+          <radialGradient id="coin" cx="35%" cy="25%" r="75%">
+            <stop offset="0%" stop-color="#c026d3"/>
+            <stop offset="55%" stop-color="#7e22ce"/>
+            <stop offset="100%" stop-color="#4c1d95"/>
+          </radialGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#bg)"/>
+        <g transform="translate(275, 45) scale(2.5)">
+          <circle cx="50" cy="50" r="48" fill="url(#coin)"/>
+          <path d="M20 27 L50 82 L80 27 L41 27 L41 36 L65 36 L50 64 L30 27 Z" fill="#ffffff"/>
+          <path d="M25 46 L16 55 L21 60 L30 51 Z M31 56 L22 65 L27 70 L36 61 Z" fill="#ffffff"/>
+          <path d="M75 46 L84 55 L79 60 L70 51 Z M69 56 L78 65 L73 70 L64 61 Z" fill="#ffffff"/>
+        </g>
+        <text x="400" y="365" font-family="Arial, sans-serif" font-size="36" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="6">PZM MINING</text>
+        <text x="400" y="402" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#c084fc" text-anchor="middle" letter-spacing="4">PRIZM PROTOCOL • TELEGRAM</text>
+      </svg>`;
+      res.setHeader("Content-Type", "image/svg+xml");
+      return res.status(200).send(svg);
+    }
+    return res.status(200).send("PZM Bot Active");
+  }
 
   try {
     const update = req.body;
+    // Use official DeDust PRIZM logo PNG so Telegram sendPhoto renders instantaneously without SVG restrictions
+    const PZM_LOGO_URL = "https://assets.dedust.io/images/prizm.png";
 
-    // 1. Handle /start command
     if (update.message && update.message.text && update.message.text.startsWith("/start")) {
       const chatId = update.message.chat.id;
       const parts = update.message.text.trim().split(/\s+/);
@@ -98,7 +130,7 @@ export default async function handler(req, res) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: chatId,
-          photo: BANNER_PHOTO,
+          photo: PZM_LOGO_URL,
           caption: t.welcome,
           parse_mode: "HTML",
           reply_markup: getMainKeyboard("en", refParam)
@@ -106,7 +138,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. Handle Language Menu & Language Selection Callbacks
     if (update.callback_query) {
       const cb = update.callback_query;
       const chatId = cb.message.chat.id;
@@ -160,7 +191,6 @@ export default async function handler(req, res) {
         const [, lang, refParam = ""] = data.split(":");
         const t = TEXTS[lang] || TEXTS.en;
 
-        // Delete language picker message & send updated localized welcome banner
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -172,7 +202,7 @@ export default async function handler(req, res) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chat_id: chatId,
-            photo: BANNER_PHOTO,
+            photo: PZM_LOGO_URL,
             caption: t.welcome,
             parse_mode: "HTML",
             reply_markup: getMainKeyboard(lang, refParam)
