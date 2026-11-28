@@ -631,6 +631,32 @@
     let tradeMode = "buy";
     const claimingTasks = {};
 
+    // Reliable Helper to Fetch PRIZM (PZM) Jetton Balance & Jetton Wallet from TonAPI
+    async function fetchWalletPzmInfo(rawAddr, friendlyAddr) {
+      const candidates = [friendlyAddr, rawAddr].filter(Boolean);
+      for (const addr of candidates) {
+        try {
+          const res = await fetch(`https://tonapi.io/v2/accounts/${encodeURIComponent(addr)}/jettons`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const list = data?.balances || [];
+          const found = list.find(item => {
+            const sym = (item?.jetton?.symbol || "").toUpperCase();
+            const name = (item?.jetton?.name || "").toUpperCase();
+            const jAddr = item?.jetton?.address || "";
+            return sym === "PZM" || name.includes("PRIZM") || jAddr.toLowerCase().includes("d13accad4b12ed0e9ff6a512046a29d41aa64f4416d79306b2567ed5013edb1c");
+          });
+          if (found) {
+            const dec = Number(found.jetton?.decimals ?? 9);
+            const bal = Number(found.balance || 0) / Math.pow(10, dec);
+            const jWallet = found.wallet_address?.address || null;
+            return { balance: bal, jettonWallet: jWallet, decimals: dec };
+          }
+        } catch {}
+      }
+      return { balance: 0, jettonWallet: null, decimals: 9 };
+    }
+
     function getHourlyRate(level) {
       const lv = Math.min(MAX_LEVEL, Math.max(1, Number(level || 1)));
       if (lv === 1) return 16;
@@ -734,11 +760,13 @@
       const memo = `lv${targetLv}_${userId}`;
 
       try {
-        const r1 = await fetch(`https://tonapi.io/v2/accounts/${walletAddress}/jettons/${PZM_CONTRACT}`);
-        if (!r1.ok) return alert(`You need at least ${costPzm.toLocaleString()} PZM in your wallet!`);
-        const d1 = await r1.json();
-        const pzmJettonWallet = d1?.wallet_address?.address;
-        const pzmBal = Number(d1?.balance || 0) / 1e9;
+        const pzmInfo = await fetchWalletPzmInfo(walletAddress, friendlyWalletAddress);
+        const pzmJettonWallet = pzmInfo.jettonWallet;
+        const pzmBal = pzmInfo.balance;
+        const dec = pzmInfo.decimals;
+
+        // Also update Holding Balance in Firebase
+        await update(ref(db, `pzm_mining_v2/users/${userId}`), { holdingBalance: pzmBal });
 
         if (!pzmJettonWallet || pzmBal < costPzm) {
           return alert(`Insufficient PZM! You have ${pzmBal.toFixed(2)} PZM, need ${costPzm.toLocaleString()} PZM.`);
@@ -746,10 +774,11 @@
 
         const { beginCell, Address, toNano } = await import("https://cdn.jsdelivr.net/npm/@ton/core@0.56.3/+esm");
         const forwardComment = beginCell().storeUint(0, 32).storeStringTail(memo).endCell();
+        const rawAmount = BigInt(Math.round(costPzm * Math.pow(10, dec)));
         const jettonBody = beginCell()
           .storeUint(0xf8a7ea5, 32)
           .storeUint(0, 64)
-          .storeCoins(BigInt(Math.round(costPzm * 1e9)))
+          .storeCoins(rawAmount)
           .storeAddress(Address.parse(RECEIVER_WALLET))
           .storeAddress(Address.parse(walletAddress))
           .storeBit(0)
@@ -1630,17 +1659,11 @@
         } catch {
           friendlyWalletAddress = walletAddress;
         }
-        try {
-          const r = await fetch(`https://tonapi.io/v2/accounts/${walletAddress}/jettons/${PZM_CONTRACT}`);
-          if (r.ok) {
-            const d = await r.json();
-            const bal = Number(d.balance) / Math.pow(10, d.jetton?.decimals ?? 9);
-            await update(ref(db, `pzm_mining_v2/users/${userId}`), {
-              wallet: friendlyWalletAddress,
-              holdingBalance: bal
-            });
-          }
-        } catch {}
+        const pzmInfo = await fetchWalletPzmInfo(walletAddress, friendlyWalletAddress);
+        await update(ref(db, `pzm_mining_v2/users/${userId}`), {
+          wallet: friendlyWalletAddress,
+          holdingBalance: pzmInfo.balance
+        });
       } else {
         walletAddress = null;
         friendlyWalletAddress = null;
@@ -1648,7 +1671,6 @@
       renderAllUI();
     });
 
-    // Referral Link with /app?startapp=ref_USERID (Renders Photo + Text + LAUNCH button in Telegram)
     let botUname = "";
     fetch(`https://api.telegram.org/bot${BOT_TOKEN_CLIENT}/getMe`)
       .then(r => r.json()).then(d => {
