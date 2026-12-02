@@ -467,7 +467,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h3 class="font-extrabold text-sm text-rose-400">🛡️ Multi-User Check & Ban Manager</h3>
-            <p class="text-[11px] text-zinc-400">Detects same device/wallet accounts & lets you Ban/Unban</p>
+            <p class="text-[11px] text-zinc-400">Shows Verified status, detects multi-accounts & Ban/Unban</p>
           </div>
           <span id="adm-multi-count" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold text-[10px]">0 Multi</span>
         </div>
@@ -631,7 +631,6 @@
     let tradeMode = "buy";
     const claimingTasks = {};
 
-    // Reliable Helper to Fetch PRIZM (PZM) Jetton Balance & Jetton Wallet from TonAPI
     async function fetchWalletPzmInfo(rawAddr, friendlyAddr) {
       const candidates = [friendlyAddr, rawAddr].filter(Boolean);
       for (const addr of candidates) {
@@ -765,7 +764,6 @@
         const pzmBal = pzmInfo.balance;
         const dec = pzmInfo.decimals;
 
-        // Also update Holding Balance in Firebase
         await update(ref(db, `pzm_mining_v2/users/${userId}`), { holdingBalance: pzmBal });
 
         if (!pzmJettonWallet || pzmBal < costPzm) {
@@ -1027,6 +1025,7 @@
       });
     }
 
+    // ==================== ADMIN USER LIST (SHOWS VERIFIED / UNVERIFIED BADGE BESIDE EACH USER) ====================
     window.renderAdminUsersList = () => {
       const container = document.getElementById("adm-users-list");
       if (!container) return;
@@ -1076,6 +1075,7 @@
 
       container.innerHTML = filtered.map(u => {
         const isBanned = !!u.banned;
+        const isVerified = !!u.verified;
         return `
           <div class="bg-[#0b0d12] p-3 rounded-2xl border ${isBanned ? "border-rose-500/60" : u.isMulti ? "border-amber-500/40" : "border-zinc-800"} space-y-2">
             <div class="flex justify-between items-start gap-2">
@@ -1083,6 +1083,10 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-bold text-white">${u.name || "Miner"}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">LV ${u.level || 1}</span>
+                  ${isVerified
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-extrabold">✓ VERIFIED</span>`
+                    : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold">⏳ UNVERIFIED</span>`
+                  }
                   ${u.isMulti ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold">⚠️ MULTI (${Math.max(u.devCount, u.walCount)}x)</span>` : ""}
                   ${isBanned ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-extrabold">🚫 BANNED</span>` : ""}
                 </div>
